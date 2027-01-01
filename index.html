@@ -65,12 +65,40 @@
         {name:"Skogsstjärna",latin:"Lysimachia europaea",petal:"#fffdf7",center:"#e9c95d",count:7}
       ];
       function flowerPicture(flower) {
-        let petals = "";
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns,"svg");
+        svg.setAttribute("class","flower-art");
+        svg.setAttribute("viewBox","0 0 100 110");
+        svg.setAttribute("role","img");
+        svg.setAttribute("aria-label",flower.name);
+        const stem = document.createElementNS(ns,"path");
+        stem.setAttribute("d","M50 52 Q49 77 51 101");
+        stem.setAttribute("stroke","#6fa77a");
+        stem.setAttribute("stroke-width","4");
+        stem.setAttribute("fill","none");
+        stem.setAttribute("stroke-linecap","round");
+        svg.appendChild(stem);
+        const leaves = document.createElementNS(ns,"path");
+        leaves.setAttribute("d","M50 78 Q30 61 24 74 Q33 89 50 84 M51 88 Q72 70 78 83 Q69 97 51 94");
+        leaves.setAttribute("fill","#6fa77a");
+        svg.appendChild(leaves);
         for (let i=0;i<flower.count;i++) {
-          const angle=(360/flower.count)*i;
-          petals += '<ellipse cx="50" cy="27" rx="7" ry="15" fill="'+flower.petal+'" transform="rotate('+angle+' 50 42)"/>';
+          const petal = document.createElementNS(ns,"ellipse");
+          petal.setAttribute("cx","50");
+          petal.setAttribute("cy","27");
+          petal.setAttribute("rx","7");
+          petal.setAttribute("ry","15");
+          petal.setAttribute("fill",flower.petal);
+          petal.setAttribute("transform","rotate("+(360/flower.count*i)+" 50 42)");
+          svg.appendChild(petal);
         }
-        return '<svg class="flower-art" viewBox="0 0 100 110" role="img" aria-label="'+flower.name+'"><path d="M50 52 Q49 77 51 101" stroke="#6fa77a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 78 Q30 61 24 74 Q33 89 50 84 M51 88 Q72 70 78 83 Q69 97 51 94" fill="#6fa77a"/><g>'+petals+'<circle cx="50" cy="42" r="8" fill="'+flower.center+'"/></g></svg>';
+        const center = document.createElementNS(ns,"circle");
+        center.setAttribute("cx","50");
+        center.setAttribute("cy","42");
+        center.setAttribute("r","8");
+        center.setAttribute("fill",flower.center);
+        svg.appendChild(center);
+        return svg;
       }
       const grid = document.getElementById("grid");
       const movesEl = document.getElementById("moves");
@@ -135,7 +163,7 @@
           name.className="flower-name"+(kind==="latin"?" scientific":"");
           name.textContent=label;
           const face=card.querySelector(".face");
-          face.insertAdjacentHTML("afterbegin",flowerPicture(flower));
+          face.appendChild(flowerPicture(flower));
           face.appendChild(name);
           card.addEventListener("click",()=>flip(card));
           grid.appendChild(card);
