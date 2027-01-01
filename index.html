@@ -178,7 +178,12 @@
           first=null;
           if (pairs===8) {
             clearInterval(timer);
-            messageEl.textContent="🎉 Snyggt jobbat! Du klarade det på "+moves+" drag och "+timeEl.textContent+".";
+            scoreForm.classList.add("visible");
+            playerName.value="";
+            resultSaved=false;
+            messageEl.textContent="🎉 Snyggt jobbat! Skriv ditt namn på poängtavlan nedanför.";
+            scoreForm.scrollIntoView({behavior:"smooth",block:"center"});
+            playerName.focus({preventScroll:true});
           } else messageEl.textContent="✨ Du hittade ett par!";
         } else {
           lock=true; messageEl.textContent="Inte riktigt – försök igen!";
