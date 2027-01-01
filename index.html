@@ -29,7 +29,19 @@
     .actions{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
     .restart{border:0;border-radius:999px;background:var(--accent);color:#10162b;padding:12px 22px;font:700 .95rem inherit;cursor:pointer;font-weight:750}.restart:hover{filter:brightness(1.08)}
     .message{min-height:28px;margin:17px 0 0;color:var(--good);font-weight:650}
-    footer{margin-top:24px;color:#75829b;font-size:.78rem}
+    .scoreboard{margin-top:22px;text-align:left;border:1px solid var(--line);border-radius:22px;background:rgba(39,27,56,.82);padding:20px}
+    .scoreboard h2{margin:0 0 5px;text-align:center;font-size:1.35rem}
+    .score-note{margin:0 0 16px;text-align:center;color:var(--muted);font-size:.82rem}
+    .save-score{display:none;gap:8px;margin:0 0 16px}
+    .save-score.visible{display:flex}
+    .save-score input{min-width:0;flex:1;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.08);color:var(--text);padding:11px 14px;font:inherit}
+    .save-score button{border:0;border-radius:999px;background:var(--accent);color:#241536;padding:10px 15px;font-weight:750;cursor:pointer}
+    .score-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+    .score-list li{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.055);font-size:.9rem}
+    .score-list .rank{color:var(--accent);font-weight:800}
+    .score-list .score-detail{color:var(--muted);font-size:.78rem}
+    .empty-scores{text-align:center;color:var(--muted);font-size:.88rem;padding:10px}
+    footer{margin-top:24px;color:#9585a8;font-size:.78rem}
     @media(max-width:390px){body{padding-inline:12px}.panel{padding:12px}.card{border-radius:12px}.stat{min-width:88px;padding:8px 12px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
   </style>
@@ -49,6 +61,15 @@
       <div class="grid" id="grid" aria-label="Spelkort"></div>
       <div class="actions"><button class="restart" id="restart" type="button">↻ Börja om</button></div>
       <p class="message" id="message" role="status" aria-live="polite">Lycka till! 🍀</p>
+    </section>
+    <section class="scoreboard" aria-labelledby="score-title">
+      <h2 id="score-title">🏆 Poängtavla</h2>
+      <p class="score-note">Bästa resultaten på den här enheten</p>
+      <form class="save-score" id="save-score">
+        <input id="player-name" maxlength="18" placeholder="Ditt namn" aria-label="Ditt namn" required>
+        <button type="submit">Spara resultat</button>
+      </form>
+      <ol class="score-list" id="score-list" aria-live="polite"></ol>
     </section>
     <footer>Träna minnet – ett par i taget.</footer>
   </main>
@@ -78,6 +99,55 @@
       const pairsEl = document.getElementById("pairs");
       const timeEl = document.getElementById("time");
       const messageEl = document.getElementById("message");
+      const scoreForm = document.getElementById("save-score");
+      const playerName = document.getElementById("player-name");
+      const scoreList = document.getElementById("score-list");
+      const SCORE_KEY = "flowerMemoryScores";
+      let resultSaved = false;
+
+      function getScores() {
+        try { return JSON.parse(localStorage.getItem(SCORE_KEY) || "[]"); }
+        catch { return []; }
+      }
+      function renderScores() {
+        const scores = getScores().sort((a,b)=>a.moves-b.moves || a.seconds-b.seconds).slice(0,10);
+        scoreList.innerHTML = "";
+        if (!scores.length) {
+          const empty=document.createElement("li");
+          empty.className="empty-scores";
+          empty.textContent="Inga resultat ännu – bli först på tavlan!";
+          scoreList.appendChild(empty);
+          return;
+        }
+        scores.forEach((score,index)=>{
+          const item=document.createElement("li");
+          const rank=document.createElement("span"); rank.className="rank"; rank.textContent=(index+1)+".";
+          const name=document.createElement("strong"); name.textContent=score.name;
+          const detail=document.createElement("span"); detail.className="score-detail";
+          detail.textContent=score.moves+" drag · "+formatScoreTime(score.seconds);
+          item.append(rank,name,detail); scoreList.appendChild(item);
+        });
+      }
+      function formatScoreTime(value) {
+        return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
+      }
+      scoreForm.addEventListener("submit",event=>{
+        event.preventDefault();
+        if (pairs!==8 || resultSaved) return;
+        const name=playerName.value.trim().slice(0,18);
+        if (!name) return;
+        const scores=getScores();
+        scores.push({name,moves,seconds});
+        scores.sort((a,b)=>a.moves-b.moves || a.seconds-b.seconds);
+        try {
+          localStorage.setItem(SCORE_KEY,JSON.stringify(scores.slice(0,10)));
+          resultSaved=true; scoreForm.classList.remove("visible"); renderScores();
+          messageEl.textContent="🏅 Resultatet har sparats på poängtavlan!";
+        } catch {
+          messageEl.textContent="Kunde inte spara resultatet i webbläsaren.";
+        }
+      });
+      renderScores();
       let first = null, lock = false, moves = 0, pairs = 0, seconds = 0, timer = null, started = false;
 
       function shuffle(items) {
@@ -120,7 +190,7 @@
         }
       }
       function reset() {
-        clearInterval(timer); first=null; lock=false; moves=0; pairs=0; seconds=0; started=false;
+        clearInterval(timer); first=null; lock=false; moves=0; pairs=0; seconds=0; started=false; resultSaved=false; scoreForm.classList.remove("visible");
         movesEl.textContent="0"; pairsEl.textContent="0 / 8"; showTime(); messageEl.textContent="Lycka till! 🍀";
         grid.innerHTML="";
         const cards = flowers.flatMap(flower => [
