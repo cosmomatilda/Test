@@ -24,7 +24,7 @@
     .card:hover:not(:disabled){transform:translateY(-3px);border-color:rgba(154,168,255,.7)}
     .card:focus-visible,button:focus-visible{outline:3px solid #d5dcff;outline-offset:3px}
     .card .face{display:none}.card.flipped,.card.matched{background:rgba(139,156,255,.13);border-color:rgba(154,168,255,.55)}.card.flipped .back,.card.matched .back{display:none}.card.flipped .face,.card.matched .face{display:flex}.card.matched{background:rgba(99,223,178,.12);border-color:rgba(99,223,178,.55);cursor:default}
-    .face{width:100%;height:100%;padding:5px;flex-direction:column;align-items:center;justify-content:center;gap:2px}.flower-art{width:75%;height:68%;max-height:76px}.flower-name{font-size:clamp(.55rem,2vw,.72rem);line-height:1.05;font-weight:650;color:#f1f3ff}
+    .face{width:100%;height:100%;padding:5px;flex-direction:column;align-items:center;justify-content:center;gap:2px}.flower-art{width:75%;height:68%;max-height:76px}.flower-name{font-size:clamp(.55rem,2vw,.72rem);line-height:1.05;font-weight:650;color:#f1f3ff}.flower-name.scientific{font-style:italic;font-weight:500}
     .card:disabled{cursor:default}
     .actions{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
     .restart{border:0;border-radius:999px;background:var(--accent);color:#10162b;padding:12px 22px;font:700 .95rem inherit;cursor:pointer;font-weight:750}.restart:hover{filter:brightness(1.08)}
@@ -55,14 +55,14 @@
   <script>
     (() => {
       const flowers = [
-        {name:"Blåklocka",petal:"#7b8ee8",center:"#f4d36a",count:5},
-        {name:"Prästkrage",petal:"#fffdf3",center:"#e7b83f",count:12},
-        {name:"Rödklöver",petal:"#d96b91",center:"#f5c2d1",count:9},
-        {name:"Smörblomma",petal:"#f4c936",center:"#e79b24",count:8},
-        {name:"Vitsippa",petal:"#fffdf8",center:"#e8c34c",count:8},
-        {name:"Blåklint",petal:"#477bd5",center:"#e9c85d",count:10},
-        {name:"Gullviva",petal:"#f2a72d",center:"#f6d45e",count:7},
-        {name:"Skogsstjärna",petal:"#fffdf7",center:"#e9c95d",count:7}
+        {name:"Blåklocka",latin:"Campanula rotundifolia",petal:"#7b8ee8",center:"#f4d36a",count:5},
+        {name:"Prästkrage",latin:"Leucanthemum vulgare",petal:"#fffdf3",center:"#e7b83f",count:12},
+        {name:"Rödklöver",latin:"Trifolium pratense",petal:"#d96b91",center:"#f5c2d1",count:9},
+        {name:"Smörblomma",latin:"Ranunculus acris",petal:"#f4c936",center:"#e79b24",count:8},
+        {name:"Vitsippa",latin:"Anemone nemorosa",petal:"#fffdf8",center:"#e8c34c",count:8},
+        {name:"Blåklint",latin:"Centaurea cyanus",petal:"#477bd5",center:"#e9c85d",count:10},
+        {name:"Gullviva",latin:"Primula veris",petal:"#f2a72d",center:"#f6d45e",count:7},
+        {name:"Skogsstjärna",latin:"Lysimachia europaea",petal:"#fffdf7",center:"#e9c95d",count:7}
       ];
       function flowerPicture(flower) {
         let petals = "";
@@ -122,12 +122,19 @@
         clearInterval(timer); first=null; lock=false; moves=0; pairs=0; seconds=0; started=false;
         movesEl.textContent="0"; pairsEl.textContent="0 / 8"; showTime(); messageEl.textContent="Lycka till! 🍀";
         grid.innerHTML="";
-        shuffle([...flowers,...flowers]).forEach((flower)=>{
+        const cards = flowers.flatMap(flower => [
+          {flower,label:flower.name,kind:"svenska"},
+          {flower,label:flower.latin,kind:"latin"}
+        ]);
+        shuffle(cards).forEach(({flower,label,kind})=>{
           const card=document.createElement("button");
           card.type="button"; card.className="card"; card.dataset.symbol=flower.name;
           card.setAttribute("aria-label","Dolt kort"); card.setAttribute("aria-pressed","false");
           card.innerHTML='<span class="back" aria-hidden="true">✿</span><span class="face"></span>';
-          card.querySelector(".face").innerHTML=flowerPicture(flower)+'<span class="flower-name">'+flower.name+'</span>';
+          const name=document.createElement("span");
+          name.className="flower-name"+(kind==="latin"?" scientific":"");
+          name.textContent=label;
+          card.querySelector(".face").append(flowerPicture(flower),name);
           card.addEventListener("click",()=>flip(card));
           grid.appendChild(card);
         });
