@@ -134,7 +134,9 @@
           const name=document.createElement("span");
           name.className="flower-name"+(kind==="latin"?" scientific":"");
           name.textContent=label;
-          card.querySelector(".face").append(flowerPicture(flower),name);
+          const face=card.querySelector(".face");
+          face.insertAdjacentHTML("afterbegin",flowerPicture(flower));
+          face.appendChild(name);
           card.addEventListener("click",()=>flip(card));
           grid.appendChild(card);
         });
